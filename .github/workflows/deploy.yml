@@ -33,7 +33,7 @@ jobs:
           else
             base="/$repo/"
           fi
-          flutter build web --release --base-href "$base"
+          flutter build web --release --target lib/GYM.dart --base-href "$base"
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
         with:
