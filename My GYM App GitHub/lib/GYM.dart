@@ -1,11 +1,14 @@
 import 'dart:convert';
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() => runApp(const FitLogApp());
+
+const appName = 'لا لتخاذل';
 
 const ink = Color(0xFFF7F5EF);
 const green = Color(0xFFD4AF37);
@@ -19,7 +22,7 @@ class FitLogApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'تماريني',
+      title: appName,
       theme: ThemeData(
         useMaterial3: true,
         scaffoldBackgroundColor: canvas,
@@ -49,9 +52,201 @@ class FitLogApp extends StatelessWidget {
         ),
       ),
       home: const Directionality(
-          textDirection: TextDirection.rtl, child: FitLogHome()),
+          textDirection: TextDirection.rtl, child: StartupGate()),
     );
   }
+}
+
+class StartupGate extends StatefulWidget {
+  const StartupGate({super.key});
+
+  @override
+  State<StartupGate> createState() => _StartupGateState();
+}
+
+class _StartupGateState extends State<StartupGate> {
+  bool _showHome = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.delayed(const Duration(milliseconds: 2350), () {
+      if (mounted) setState(() => _showHome = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+        duration: const Duration(milliseconds: 450),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.985, end: 1).animate(animation),
+            child: child,
+          ),
+        ),
+        child: _showHome
+            ? const FitLogHome(key: ValueKey('home'))
+            : const BrandSplash(key: ValueKey('brand-splash')),
+      );
+}
+
+class BrandSplash extends StatefulWidget {
+  const BrandSplash({super.key});
+
+  @override
+  State<BrandSplash> createState() => _BrandSplashState();
+}
+
+class _BrandSplashState extends State<BrandSplash>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _intro = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1550),
+  )..forward();
+
+  late final Animation<double> _entrance = CurvedAnimation(
+    parent: _intro,
+    curve: Curves.easeOutBack,
+  );
+
+  @override
+  void dispose() {
+    _intro.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: canvas,
+        body: Center(
+          child: FadeTransition(
+            opacity: CurvedAnimation(parent: _intro, curve: Curves.easeOut),
+            child: ScaleTransition(
+              scale: _entrance,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AnimatedBuilder(
+                    animation: _intro,
+                    builder: (context, child) => SizedBox(
+                      width: 190,
+                      height: 190,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          CustomPaint(
+                            size: const Size.square(184),
+                            painter: _LogoOrbitPainter(_intro.value),
+                          ),
+                          Container(
+                            width: 146,
+                            height: 146,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF171717),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                  color: const Color(0xFF55451F), width: 1.5),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: green.withOpacity(0.14),
+                                  blurRadius: 32,
+                                  spreadRadius: 2,
+                                ),
+                              ],
+                            ),
+                            child: const Icon(Icons.fitness_center_rounded,
+                                color: green, size: 67),
+                          ),
+                          Positioned(
+                            bottom: 24,
+                            child: Container(
+                              width: 12,
+                              height: 12,
+                              decoration: BoxDecoration(
+                                color: green,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: canvas, width: 3),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 26),
+                  const Text(
+                    appName,
+                    style: TextStyle(
+                      color: ink,
+                      fontSize: 36,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
+                  const SizedBox(height: 11),
+                  Container(
+                    width: 80,
+                    height: 3,
+                    decoration: BoxDecoration(
+                      color: green,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'التزامك يصنع الفرق',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 14,
+                      letterSpacing: 1.1,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+class _LogoOrbitPainter extends CustomPainter {
+  const _LogoOrbitPainter(this.progress);
+
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final rect = Rect.fromCircle(center: center, radius: size.width * 0.47);
+    canvas.drawCircle(
+      center,
+      size.width * 0.47,
+      Paint()
+        ..color = const Color(0xFF514322)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4,
+    );
+    canvas.drawArc(
+      rect,
+      -math.pi / 2,
+      math.pi * 1.58 * progress,
+      false,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [Color(0xFFFFE8A0), Color(0xFFD4AF37), Color(0xFF8F6A19)],
+        ).createShader(rect)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 5
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _LogoOrbitPainter oldDelegate) =>
+      oldDelegate.progress != progress;
 }
 
 class Food {
@@ -122,6 +317,10 @@ class Food {
     Food('برتقال', 47, 0.9, 11.8, 0.1),
     Food('فراولة', 32, 0.7, 7.7, 0.3),
     Food('روبيان مطهو', 99, 24, 0.2, 0.3),
+    Food('كبسة دجاج سعودية', 187, 8.4, 25.0, 5.6,
+        source: 'جداول تراكيب الأغذية السعودي - الهيئة العامة للغذاء والدواء'),
+    Food('كبسة لحم سعودية', 158, 4.7, 20.0, 6.1,
+        source: 'جداول تراكيب الأغذية السعودي - الهيئة العامة للغذاء والدواء'),
   ];
 }
 
@@ -146,16 +345,18 @@ Food? _foodFromOpenFoodFacts(Map<String, dynamic> product) {
       );
   if (name.isEmpty) return null;
 
-  var calories = number('energy-kcal_100g') ?? number('energy-kcal');
+  // Search results can contain serving values alongside per-100 g values.
+  // Only use normalized per-100 g fields so quantity calculations stay valid.
+  var calories = number('energy-kcal_100g');
   if (calories == null) {
-    final energyKj = number('energy_100g') ?? number('energy');
+    final energyKj = number('energy_100g');
     if (energyKj != null) calories = energyKj / 4.184;
   }
   if (calories == null || calories < 0) return null;
 
-  final protein = number('proteins_100g') ?? number('proteins');
-  final carbs = number('carbohydrates_100g') ?? number('carbohydrates');
-  final fat = number('fat_100g') ?? number('fat');
+  final protein = number('proteins_100g');
+  final carbs = number('carbohydrates_100g');
+  final fat = number('fat_100g');
   if (protein == null || carbs == null || fat == null) return null;
   final rawBrand = product['brands'];
   final brand = rawBrand is String && rawBrand.trim().isNotEmpty
@@ -289,19 +490,24 @@ class _FitLogHomeState extends State<FitLogHome> {
                       : 1.55;
   int get _maintenanceCalories => (_bmr * _activityMultiplier).round();
   int get _bulkCalories => _maintenanceCalories + 250;
-  int get _cutCalories => (_maintenanceCalories - 500).clamp(1000, 10000).toInt();
-  int get _calorieGoal => _manualCalories ?? (_goalType == 'bulk'
-      ? _bulkCalories
-      : _goalType == 'cut'
-          ? _cutCalories
-          : _maintenanceCalories);
+  int get _cutCalories =>
+      (_maintenanceCalories - 500).clamp(1000, 10000).toInt();
+  int get _calorieGoal =>
+      _manualCalories ??
+      (_goalType == 'bulk'
+          ? _bulkCalories
+          : _goalType == 'cut'
+              ? _cutCalories
+              : _maintenanceCalories);
   double _weightKg = 70;
   double _heightCm = 170;
 
   double get _proteinGoal => _weightKg * 2;
   double get _fatGoal => _weightKg * 0.8;
   double get _carbGoal =>
-      (_calorieGoal - (_proteinGoal * 4) - (_fatGoal * 9)).clamp(0, double.infinity) / 4;
+      (_calorieGoal - (_proteinGoal * 4) - (_fatGoal * 9))
+          .clamp(0, double.infinity) /
+      4;
 
   String get _today => _dateKey(DateTime.now());
   List<MealEntry> get _todayMeals =>
@@ -447,7 +653,7 @@ class _FitLogHomeState extends State<FitLogHome> {
     return Scaffold(
       appBar: AppBar(
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('تماريني',
+          const Text(appName,
               style: TextStyle(fontWeight: FontWeight.w800, fontSize: 21)),
           Text(
               _tab == 0
@@ -464,7 +670,27 @@ class _FitLogHomeState extends State<FitLogHome> {
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : SafeArea(child: pages[_tab]),
+          : SafeArea(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 320),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, 0.025),
+                      end: Offset.zero,
+                    ).animate(animation),
+                    child: child,
+                  ),
+                ),
+                child: KeyedSubtree(
+                  key: ValueKey<int>(_tab),
+                  child: pages[_tab],
+                ),
+              ),
+            ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (index) => setState(() => _tab = index),
@@ -573,12 +799,18 @@ class _FitLogHomeState extends State<FitLogHome> {
               ]),
               const SizedBox(height: 18),
               Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text(eaten.round().toString(),
-                    style: const TextStyle(
-                        fontSize: 37,
-                        height: 1,
-                        fontWeight: FontWeight.w800,
-                        color: green)),
+                TweenAnimationBuilder<double>(
+                    tween: Tween<double>(begin: 0, end: eaten),
+                    duration: const Duration(milliseconds: 650),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, value, child) => Text(
+                          value.round().toString(),
+                          style: const TextStyle(
+                              fontSize: 37,
+                              height: 1,
+                              fontWeight: FontWeight.w800,
+                              color: green),
+                        )),
                 const Padding(
                     padding: EdgeInsets.only(bottom: 4, right: 5),
                     child: Text('سعرة مستهلكة',
@@ -611,10 +843,11 @@ class _FitLogHomeState extends State<FitLogHome> {
             _macroRow('البروتين', _macro('protein'), _proteinGoal,
                 const Color(0xFF3977D5)),
             const SizedBox(height: 16),
-            _macroRow(
-                'الكربوهيدرات', _macro('carbs'), _carbGoal, const Color(0xFFE2A63B)),
+            _macroRow('الكربوهيدرات', _macro('carbs'), _carbGoal,
+                const Color(0xFFE2A63B)),
             const SizedBox(height: 16),
-            _macroRow('الدهون', _macro('fat'), _fatGoal, const Color(0xFFD66D68)),
+            _macroRow(
+                'الدهون', _macro('fat'), _fatGoal, const Color(0xFFD66D68)),
           ])));
 
   Widget _macroRow(String title, double amount, double target, Color color) =>
@@ -907,15 +1140,24 @@ class _FitLogHomeState extends State<FitLogHome> {
           style: const TextStyle(
               color: green, fontWeight: FontWeight.w700, fontSize: 11)));
 
-  Widget _bar(double value, double target, Color color, {double height = 8}) =>
-      ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          child: LinearProgressIndicator(
-              value:
-                  target <= 0 ? 0 : (value / target).clamp(0.0, 1.0).toDouble(),
-              minHeight: height,
-              backgroundColor: const Color(0xFF353535),
-              color: color));
+  Widget _bar(double value, double target, Color color, {double height = 8}) {
+    final progress =
+        target <= 0 ? 0.0 : (value / target).clamp(0.0, 1.0).toDouble();
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: 0, end: progress),
+        duration: const Duration(milliseconds: 650),
+        curve: Curves.easeOutCubic,
+        builder: (context, animatedProgress, child) => LinearProgressIndicator(
+          value: animatedProgress,
+          minHeight: height,
+          backgroundColor: const Color(0xFF353535),
+          color: color,
+        ),
+      ),
+    );
+  }
 
   Widget _statCard(String title, String value, IconData icon) => Card(
       child: Padding(
@@ -1078,6 +1320,12 @@ class _FitLogHomeState extends State<FitLogHome> {
                     Text(
                         'لكل 100 غ: ${food.calories.round()} سعرة · بروتين ${food.protein}غ · كربوهيدرات ${food.carbs}غ · دهون ${food.fat}غ',
                         style: const TextStyle(fontSize: 12, height: 1.4)),
+                    if (food.source != null) ...[
+                      const SizedBox(height: 8),
+                      Text('المصدر: ${food.source}',
+                          style: const TextStyle(
+                              fontSize: 11, color: Colors.white70)),
+                    ],
                   ]),
               actions: [
                 TextButton(
@@ -1264,8 +1512,10 @@ class _FitLogHomeState extends State<FitLogHome> {
     String? error;
 
     double estimate(String sex, String level) {
-      final w = double.tryParse(weight.text.trim().replaceAll(',', '.')) ?? _weightKg;
-      final h = double.tryParse(height.text.trim().replaceAll(',', '.')) ?? _heightCm;
+      final w =
+          double.tryParse(weight.text.trim().replaceAll(',', '.')) ?? _weightKg;
+      final h =
+          double.tryParse(height.text.trim().replaceAll(',', '.')) ?? _heightCm;
       final a = int.tryParse(age.text.trim()) ?? _age;
       final bmr = sex == 'male'
           ? 10 * w + 6.25 * h - 5 * a + 5
@@ -1291,26 +1541,38 @@ class _FitLogHomeState extends State<FitLogHome> {
           title: const Text('بياناتك وأهدافك'),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              TextField(controller: weight,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(labelText: 'الوزن', suffixText: 'كغ'),
-                onChanged: (_) => refresh(() {})),
+              TextField(
+                  controller: weight,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(
+                      labelText: 'الوزن', suffixText: 'كغ'),
+                  onChanged: (_) => refresh(() {})),
               const SizedBox(height: 10),
-              TextField(controller: height,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(labelText: 'الطول', suffixText: 'سم'),
-                onChanged: (_) => refresh(() {})),
+              TextField(
+                  controller: height,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(
+                      labelText: 'الطول', suffixText: 'سم'),
+                  onChanged: (_) => refresh(() {})),
               const SizedBox(height: 10),
-              TextField(controller: age, keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'العمر', suffixText: 'سنة'),
-                onChanged: (_) => refresh(() {})),
+              TextField(
+                  controller: age,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                      labelText: 'العمر', suffixText: 'سنة'),
+                  onChanged: (_) => refresh(() {})),
               const SizedBox(height: 10),
-              TextField(controller: knownCalories,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'سعراتك المعروفة (اختياري)', suffixText: 'سعرة',
-                  helperText: 'اتركها فارغة ليحسب التطبيق السعرات من بياناتك وخطتك.'),
-                onChanged: (_) => refresh(() {})),
+              TextField(
+                  controller: knownCalories,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                      labelText: 'سعراتك المعروفة (اختياري)',
+                      suffixText: 'سعرة',
+                      helperText:
+                          'اتركها فارغة ليحسب التطبيق السعرات من بياناتك وخطتك.'),
+                  onChanged: (_) => refresh(() {})),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
                 value: gender,
@@ -1326,25 +1588,42 @@ class _FitLogHomeState extends State<FitLogHome> {
                 value: activity,
                 decoration: const InputDecoration(labelText: 'مستوى النشاط'),
                 items: const [
-                  DropdownMenuItem(value: 'sedentary', child: Text('قليل جدًا — عمل مكتبي دون تمرين')),
-                  DropdownMenuItem(value: 'light', child: Text('خفيف — تمرين 1 إلى 3 أيام أسبوعيًا')),
-                  DropdownMenuItem(value: 'moderate', child: Text('متوسط — تمرين 3 إلى 5 أيام أسبوعيًا')),
-                  DropdownMenuItem(value: 'active', child: Text('عالٍ — تمرين 6 إلى 7 أيام أسبوعيًا')),
-                  DropdownMenuItem(value: 'veryActive', child: Text('عالٍ جدًا — نشاط بدني شاق يوميًا')),
-                  DropdownMenuItem(value: 'athlete', child: Text('رياضي — تدريب مكثف مع عمل بدني')),
+                  DropdownMenuItem(
+                      value: 'sedentary',
+                      child: Text('قليل جدًا — عمل مكتبي دون تمرين')),
+                  DropdownMenuItem(
+                      value: 'light',
+                      child: Text('خفيف — تمرين 1 إلى 3 أيام أسبوعيًا')),
+                  DropdownMenuItem(
+                      value: 'moderate',
+                      child: Text('متوسط — تمرين 3 إلى 5 أيام أسبوعيًا')),
+                  DropdownMenuItem(
+                      value: 'active',
+                      child: Text('عالٍ — تمرين 6 إلى 7 أيام أسبوعيًا')),
+                  DropdownMenuItem(
+                      value: 'veryActive',
+                      child: Text('عالٍ جدًا — نشاط بدني شاق يوميًا')),
+                  DropdownMenuItem(
+                      value: 'athlete',
+                      child: Text('رياضي — تدريب مكثف مع عمل بدني')),
                 ],
-                onChanged: (value) => refresh(() => activity = value ?? 'moderate'),
+                onChanged: (value) =>
+                    refresh(() => activity = value ?? 'moderate'),
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
                 value: goal,
                 decoration: const InputDecoration(labelText: 'خطة السعرات'),
                 items: const [
-                  DropdownMenuItem(value: 'maintenance', child: Text('المحافظة')),
-                  DropdownMenuItem(value: 'bulk', child: Text('الضخامة (+250 سعرة)')),
-                  DropdownMenuItem(value: 'cut', child: Text('التنشيف (−500 سعرة)')),
+                  DropdownMenuItem(
+                      value: 'maintenance', child: Text('المحافظة')),
+                  DropdownMenuItem(
+                      value: 'bulk', child: Text('الضخامة (+250 سعرة)')),
+                  DropdownMenuItem(
+                      value: 'cut', child: Text('التنشيف (−500 سعرة)')),
                 ],
-                onChanged: (value) => refresh(() => goal = value ?? 'maintenance'),
+                onChanged: (value) =>
+                    refresh(() => goal = value ?? 'maintenance'),
               ),
               const SizedBox(height: 12),
               Builder(builder: (_) {
@@ -1357,12 +1636,13 @@ class _FitLogHomeState extends State<FitLogHome> {
                         : maintenance;
                 final target = typedCalories ?? planCalories;
                 return Text(
-                  'المحافظة: $maintenance سعرة\n'
-                  'الضخامة: ${maintenance + 250} سعرة\n'
-                  'التنشيف: ${maintenance - 500 < 1000 ? 1000 : maintenance - 500} سعرة\n'
-                  'الهدف المستخدم للماكروز: $target سعرة',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(height: 1.5, fontWeight: FontWeight.w600));
+                    'المحافظة: $maintenance سعرة\n'
+                    'الضخامة: ${maintenance + 250} سعرة\n'
+                    'التنشيف: ${maintenance - 500 < 1000 ? 1000 : maintenance - 500} سعرة\n'
+                    'الهدف المستخدم للماكروز: $target سعرة',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                        height: 1.5, fontWeight: FontWeight.w600));
               }),
               if (error != null) ...[
                 const SizedBox(height: 8),
@@ -1371,27 +1651,44 @@ class _FitLogHomeState extends State<FitLogHome> {
             ]),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
-            ElevatedButton(onPressed: () {
-              final w = double.tryParse(weight.text.trim().replaceAll(',', '.'));
-              final h = double.tryParse(height.text.trim().replaceAll(',', '.'));
-              final a = int.tryParse(age.text.trim());
-              final typedCalories = knownCalories.text.trim().isEmpty
-                  ? null
-                  : int.tryParse(knownCalories.text.trim());
-              if (w == null || h == null || a == null ||
-                  w < 20 || w > 500 || h < 80 || h > 250 || a < 13 || a > 100) {
-                refresh(() => error = 'تحقق من القيم: الوزن 20–500 كغ، والطول 80–250 سم، والعمر 13–100 سنة.');
-                return;
-              }
-              if (knownCalories.text.trim().isNotEmpty &&
-                  (typedCalories == null || typedCalories < 500 || typedCalories > 10000)) {
-                refresh(() => error = 'أدخل سعرات صحيحة بين 500 و10000، أو اترك الخانة فارغة.');
-                return;
-              }
-              Navigator.pop(dialogContext,
-                  [w, h, a, gender, activity, goal, typedCalories]);
-            }, child: const Text('حفظ')),
+            TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('إلغاء')),
+            ElevatedButton(
+                onPressed: () {
+                  final w =
+                      double.tryParse(weight.text.trim().replaceAll(',', '.'));
+                  final h =
+                      double.tryParse(height.text.trim().replaceAll(',', '.'));
+                  final a = int.tryParse(age.text.trim());
+                  final typedCalories = knownCalories.text.trim().isEmpty
+                      ? null
+                      : int.tryParse(knownCalories.text.trim());
+                  if (w == null ||
+                      h == null ||
+                      a == null ||
+                      w < 20 ||
+                      w > 500 ||
+                      h < 80 ||
+                      h > 250 ||
+                      a < 13 ||
+                      a > 100) {
+                    refresh(() => error =
+                        'تحقق من القيم: الوزن 20–500 كغ، والطول 80–250 سم، والعمر 13–100 سنة.');
+                    return;
+                  }
+                  if (knownCalories.text.trim().isNotEmpty &&
+                      (typedCalories == null ||
+                          typedCalories < 500 ||
+                          typedCalories > 10000)) {
+                    refresh(() => error =
+                        'أدخل سعرات صحيحة بين 500 و10000، أو اترك الخانة فارغة.');
+                    return;
+                  }
+                  Navigator.pop(dialogContext,
+                      [w, h, a, gender, activity, goal, typedCalories]);
+                },
+                child: const Text('حفظ')),
           ],
         ),
       ),
@@ -1437,15 +1734,23 @@ class _FoodPickerState extends State<FoodPicker> {
   bool _searching = false;
   String? _searchError;
   List<Food> _onlineFoods = [];
+  DateTime? _lastOnlineSearch;
 
   Future<void> _searchOnlineFoods() async {
     final term = query.trim();
     if (term.length < 2 || _searching) return;
+    final now = DateTime.now();
+    if (_lastOnlineSearch != null &&
+        now.difference(_lastOnlineSearch!) < const Duration(seconds: 6)) {
+      setState(() => _searchError = 'انتظر 6 ثوانٍ قبل البحث مرة أخرى.');
+      return;
+    }
     setState(() {
       _searching = true;
       _searchError = null;
       _onlineFoods = [];
     });
+    _lastOnlineSearch = now;
     try {
       final uri = Uri.https('world.openfoodfacts.org', '/cgi/search.pl', {
         'search_terms': term,
@@ -1453,10 +1758,11 @@ class _FoodPickerState extends State<FoodPicker> {
         'action': 'process',
         'json': '1',
         'page_size': '20',
-        'fields': 'code,product_name,product_name_ar,generic_name,brands,nutriments',
+        'fields':
+            'code,product_name,product_name_ar,generic_name,brands,nutriments',
       });
       final response = await http.get(uri, headers: {
-        'User-Agent': 'FitLogNutritionTracker/1.1 (Flutter app)',
+        'User-Agent': 'LaLittakhadhalNutritionTracker/1.1 (Flutter app)',
       }).timeout(const Duration(seconds: 15));
       if (response.statusCode != 200) {
         throw Exception('HTTP ${response.statusCode}');
@@ -1467,16 +1773,21 @@ class _FoodPickerState extends State<FoodPicker> {
       if (products is List) {
         for (final product in products) {
           if (product is! Map) continue;
-          final food = _foodFromOpenFoodFacts(Map<String, dynamic>.from(product));
+          final food =
+              _foodFromOpenFoodFacts(Map<String, dynamic>.from(product));
           if (food != null &&
-              !results.any((saved) => saved.code == food.code || saved.name == food.name)) {
+              !results.any((saved) =>
+                  saved.code == food.code || saved.name == food.name)) {
             results.add(food);
           }
         }
       }
       if (mounted) setState(() => _onlineFoods = results);
     } catch (_) {
-      if (mounted) setState(() => _searchError = 'تعذر البحث في قاعدة الأطعمة. تحقق من الاتصال وحاول مجددًا.');
+      if (mounted) {
+        setState(() => _searchError =
+            'تعذر البحث في قاعدة الأطعمة. تحقق من الاتصال وحاول مجددًا.');
+      }
     } finally {
       if (mounted) setState(() => _searching = false);
     }
@@ -1485,7 +1796,8 @@ class _FoodPickerState extends State<FoodPicker> {
   @override
   Widget build(BuildContext context) {
     final localFoods = [...Food.catalog, ...widget.customFoods]
-        .where((food) => query.trim().isEmpty ||
+        .where((food) =>
+            query.trim().isEmpty ||
             food.name.toLowerCase().contains(query.trim().toLowerCase()))
         .toList();
     return SafeArea(
@@ -1493,16 +1805,21 @@ class _FoodPickerState extends State<FoodPicker> {
         padding: EdgeInsets.fromLTRB(
             18, 16, 18, MediaQuery.of(context).viewInsets.bottom + 16),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Container(width: 38, height: 4,
-              decoration: BoxDecoration(color: Colors.white54,
+          Container(
+              width: 38,
+              height: 4,
+              decoration: BoxDecoration(
+                  color: Colors.white54,
                   borderRadius: BorderRadius.circular(4))),
           const SizedBox(height: 15),
-          const Align(alignment: Alignment.centerRight,
+          const Align(
+              alignment: Alignment.centerRight,
               child: Text('اختر الطعام',
                   style: TextStyle(fontWeight: FontWeight.w800, fontSize: 19))),
           const SizedBox(height: 12),
           Row(children: [
-            Expanded(child: TextField(
+            Expanded(
+                child: TextField(
               onChanged: (value) => setState(() {
                 query = value;
                 _searchError = null;
@@ -1517,57 +1834,88 @@ class _FoodPickerState extends State<FoodPicker> {
               tooltip: 'بحث في قاعدة المنتجات',
               onPressed: _searching ? null : _searchOnlineFoods,
               icon: _searching
-                  ? const SizedBox(width: 20, height: 20,
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.travel_explore),
             ),
           ]),
           const SizedBox(height: 6),
-          const Align(alignment: Alignment.centerRight,
-              child: Text('قاعدة محلية للأطعمة الأساسية، وبحث اختياري عن المنتجات المعبأة.',
+          const Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                  'قاعدة محلية للأطعمة الأساسية، وبحث اختياري عن المنتجات المعبأة.',
                   style: TextStyle(fontSize: 11, color: Colors.white70))),
           if (_searchError != null)
-            Padding(padding: const EdgeInsets.only(top: 6),
-                child: Text(_searchError!, style: const TextStyle(color: Colors.orangeAccent))),
+            Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(_searchError!,
+                    style: const TextStyle(color: Colors.orangeAccent))),
           const SizedBox(height: 8),
-          Flexible(child: ListView(shrinkWrap: true, children: [
+          Flexible(
+              child: ListView(shrinkWrap: true, children: [
             ListTile(
               leading: const Icon(Icons.add_circle_outline, color: green),
               title: const Text('إضافة طعام غير موجود'),
               subtitle: const Text('أدخل القيم لكل ١٠٠ غرام'),
-              onTap: () => Navigator.pop(context, const FoodPickerResult.addCustom()),
+              onTap: () =>
+                  Navigator.pop(context, const FoodPickerResult.addCustom()),
             ),
             if (localFoods.isNotEmpty)
-              const Padding(padding: EdgeInsets.fromLTRB(12, 8, 12, 4),
-                  child: Text('الأطعمة الأساسية', style: TextStyle(fontWeight: FontWeight.w700))),
+              const Padding(
+                  padding: EdgeInsets.fromLTRB(12, 8, 12, 4),
+                  child: Text('الأطعمة الأساسية',
+                      style: TextStyle(fontWeight: FontWeight.w700))),
             ...localFoods.map((food) => ListTile(
-              title: Text(food.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: Text('${food.calories.round()} سعرة لكل 100 غ · بروتين ${food.protein}غ'),
-              trailing: const Icon(Icons.add_circle_outline, color: green),
-              onTap: () => Navigator.pop(context, FoodPickerResult.food(food)),
-            )),
+                  title: Text(food.name,
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text(
+                      '${food.calories.round()} سعرة لكل 100 غ · بروتين ${food.protein}غ${food.source == null ? '' : ' · ${food.source}'}'),
+                  trailing: const Icon(Icons.add_circle_outline, color: green),
+                  onTap: () =>
+                      Navigator.pop(context, FoodPickerResult.food(food)),
+                )),
             if (_onlineFoods.isNotEmpty)
-              const Padding(padding: EdgeInsets.fromLTRB(12, 8, 12, 4),
-                  child: Text('نتائج Open Food Facts', style: TextStyle(fontWeight: FontWeight.w700))),
+              const Padding(
+                  padding: EdgeInsets.fromLTRB(12, 8, 12, 4),
+                  child: Text('نتائج Open Food Facts',
+                      style: TextStyle(fontWeight: FontWeight.w700))),
             ..._onlineFoods.map((food) => ListTile(
-              title: Text(food.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: Text('${food.calories.round()} سعرة لكل 100 غ · بروتين ${food.protein}غ · Open Food Facts'),
-              trailing: const Icon(Icons.add_circle_outline, color: green),
-              onTap: () => Navigator.pop(context, FoodPickerResult.food(food)),
-            )),
-            if (!_searching && query.trim().length >= 2 &&
-                localFoods.isEmpty && _onlineFoods.isEmpty && _searchError == null)
-              const Padding(padding: EdgeInsets.all(16),
-                  child: Text('ما لقينا نتائج. جرّب البحث بالإنجليزية أو أضف الطعام يدويًا.')),
+                  title: Text(food.name,
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text(
+                      '${food.calories.round()} سعرة لكل 100 غ · بروتين ${food.protein}غ · Open Food Facts'),
+                  trailing: const Icon(Icons.add_circle_outline, color: green),
+                  onTap: () =>
+                      Navigator.pop(context, FoodPickerResult.food(food)),
+                )),
+            if (!_searching &&
+                query.trim().length >= 2 &&
+                localFoods.isEmpty &&
+                _onlineFoods.isEmpty &&
+                _searchError == null)
+              const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Text(
+                      'ما لقينا نتائج. جرّب البحث بالإنجليزية أو أضف الطعام يدويًا.')),
+            const Divider(),
+            const Padding(
+                padding: EdgeInsets.fromLTRB(12, 6, 12, 8),
+                child: Text(
+                    'Open Food Facts: قاعدة مفتوحة يضيف بياناتها المستخدمون؛ راجع الملصق الغذائي عند توفره. بيانات المنتجات المضافة محفوظة بترخيص ODbL.\nالأطباق السعودية المحلية: جداول تراكيب الأغذية السعودي، الهيئة العامة للغذاء والدواء. تختلف القيم باختلاف الوصفة والحصة.\nللبحث الموسع من الهيئة: fd.sfda.gov.sa',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                        fontSize: 11, height: 1.5, color: Colors.white70))),
           ])),
         ]),
       ),
     );
   }
 }
+
 String _dateKey(DateTime date) =>
     '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 String _nice(double value) => value == value.roundToDouble()
     ? value.round().toString()
     : value.toStringAsFixed(1);
-
