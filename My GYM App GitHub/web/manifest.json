@@ -1,11 +1,11 @@
 {
-    "name": "gym_nutrition_tracker",
-    "short_name": "gym_nutrition_tracker",
+    "name": "لا لتخاذل",
+    "short_name": "لا لتخاذل",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "تطبيق النادي والتمارين والتغذية لا لتخاذل.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
