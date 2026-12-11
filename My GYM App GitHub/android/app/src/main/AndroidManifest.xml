@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.example.gym_nutrition_tracker">
    <application
-        android:label="تماريني"
+        android:label="لا لتخاذل"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
